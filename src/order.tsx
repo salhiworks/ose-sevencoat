@@ -1,5 +1,5 @@
 // Bag, checkout and order pages.
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode, useEffect, useRef, type ReactElement } from 'react';
 import { BotCheck, Link, pictureProps, useCart, useCheckout, useHead, useOrder, useStore, type CheckoutField } from '@profitstudio/online-store-engine/react';
 import { Lines, Sum, Tile, pictureOf, soldOut } from './parts.tsx';
 
@@ -26,10 +26,13 @@ const SAY: Record<string, string> = { bank_transfer: 'You get our bank details w
 export function CheckoutPage() {
   const c = useCheckout(), cart = useCart(), { money, info, mode } = useStore(), q = c.quote;
   useHead({ title: 'Checkout', noindex: true });
-  if (cart.ready && !cart.count && !c.placing) return <Empty title="Your bag is empty" />;
+  // The bag is emptied a moment before the order page opens. Until then the finished form stays: nobody who has just ordered reads that the bag is empty.
+  const sent = useRef(false), last = useRef<ReactElement | null>(null);
+  useEffect(() => { if (c.placing) sent.current = true; else if (cart.count) sent.current = false; }, [c.placing, cart.count]);
+  if (cart.ready && !cart.count) return (c.placing || sent.current) && last.current ? last.current : <Empty title="Your bag is empty" />;
   const field = (k: CheckoutField, label: string, rest: Omit<Parameters<typeof Field>[0], 'label' | 'value' | 'error' | 'onChange'> = {}) => <Field label={label} value={String(c.values[k] ?? '')} error={c.errors[k]} onChange={(v) => c.set({ [k]: v })} {...rest} />;
   const ship = c.values.fulfilment === 'shipping';
-  return <form className="till" noValidate onSubmit={(e) => { e.preventDefault(); void c.place(); }}><h1>Checkout</h1>
+  return last.current = <form className="till" noValidate onSubmit={(e) => { e.preventDefault(); void c.place(); }}><h1>Checkout</h1>
     {mode === 'demo' ? <p className="demo">This is a demo. You can place an order, but nothing is paid and nothing is sent.</p> : null}
     <div className="till-in">
       <div className="ask">
@@ -63,7 +66,7 @@ const Option = ({ name, checked, onPick, title, note, side }: { name: string; ch
 export function OrderPage() {
   const { state, order: o, reload } = useOrder(), { money, info, products, mode } = useStore();
   useHead({ title: 'Your order', noindex: true });
-  if (state !== 'ready' || !o) return <section className="plain"><h1>{state === 'loading' ? 'One moment' : state === 'failed' ? 'That did not load' : 'No order here'}</h1><div className="read">{state === 'loading' ? <p>Finding your order.</p> : state === 'failed' ? <p>Your order is safe. <button type="button" className="quiet" onClick={reload}>Try again</button></p> : state === 'missing' ? <p>Open the link in your confirmation email, or write to {info.contactEmail ? <a href={`mailto:${info.contactEmail}`}>{info.contactEmail}</a> : 'us'}.</p> : null}</div></section>;
+  if (state !== 'ready' || !o) return <section key="wait" className="plain"><h1>{state === 'loading' ? 'One moment' : state === 'failed' ? 'That did not load' : 'No order here'}</h1><div className="read">{state === 'loading' ? <p>Finding your order.</p> : state === 'failed' ? <p>Your order is safe. <button type="button" className="quiet" onClick={reload}>Try again</button></p> : state === 'missing' ? <p>Open the link in your confirmation email, or write to {info.contactEmail ? <a href={`mailto:${info.contactEmail}`}>{info.contactEmail}</a> : 'us'}.</p> : null}</div></section>;
   const cancelled = o.status === 'cancelled' || o.status === 'expired', sent = ['shipped', 'delivered', 'picked_up'].includes(o.fulfilmentStatus), ready = o.fulfilmentStatus === 'ready_for_pickup', paid = o.paymentStatus === 'paid', pickup = o.fulfilment === 'pickup';
   const next = o.status === 'expired' ? 'The transfer did not arrive in time, so we closed this order.' : cancelled ? 'This order was cancelled.' : o.fulfilmentStatus === 'returned' ? 'It came back to us.' : sent ? (pickup ? 'You have collected it. We hope it found a good spot.' : o.fulfilmentStatus === 'delivered' ? 'It has arrived. We hope it found a good spot.' : 'It is on its way.') : ready ? 'It is ready. Come and collect it.' : o.payment.method === 'bank_transfer' && !paid ? 'One thing left: send the transfer. We keep your piece aside until it arrives.' : pickup ? 'We are getting it ready. We write when you can collect it.' : 'We are packing it in wool. We write when it leaves.';
   return <section className="done"><div className="done-top"><h1>{cancelled ? 'Order closed' : 'Thank you'}</h1><p>{next}</p><p className="no">Order {o.number}{mode === 'demo' ? ', a demo order' : ''}</p></div>

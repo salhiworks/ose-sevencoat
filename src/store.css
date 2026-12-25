@@ -422,3 +422,5 @@ body{margin:0;background:#0c0c0e}
 }
 @media (max-width:420px){.two{grid-template-columns:1fr}.drawer-top,.drawer-mid,.sum{padding-inline:20px}}
 @media (prefers-reduced-motion:reduce){.store *,.store *::before,.store *::after{animation:none!important;transition:none!important}}
+/* The footer never jumps when the bag or the order arrives. */
+#main{min-height:100svh}
