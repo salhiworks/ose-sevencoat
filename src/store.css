@@ -424,3 +424,9 @@ body{margin:0;background:#0c0c0e}
 @media (prefers-reduced-motion:reduce){.store *,.store *::before,.store *::after{animation:none!important;transition:none!important}}
 /* The footer never jumps when the bag or the order arrives. */
 #main{min-height:100svh}
+
+/* A long name is set smaller and wraps between its words, so it is never cut and the buttons keep their place. Shorter names look the same as before. */
+.top .wm.long { font-size:19px;line-height:1.1;padding:0;white-space:normal;overflow:visible;text-wrap:balance }
+@media (max-width:920px) {
+  .top .wm:is(.mid,.long) { font-size:17px;line-height:1.05;padding:0;text-align:center;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-wrap:balance }
+}
